@@ -1,0 +1,337 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email in ['furqanfarooq2011@gmail.com', 'furqanfarooq2508@gmail.com']
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'Booking Received',
+        'In Progress',
+        'Waiting for Parts',
+        'Repair Completed',
+        'Delivered'
+      ];
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'repairId',
+          'lookupKey',
+          'customerName',
+          'phoneNumber',
+          'city',
+          'brand',
+          'model',
+          'serviceName',
+          'problemDescription',
+          'preferredDate',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'repairId',
+          'lookupKey',
+          'customerName',
+          'phoneNumber',
+          'city',
+          'brand',
+          'model',
+          'serviceName',
+          'problemDescription',
+          'preferredDate',
+          'status',
+          'internalNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.repairId is string && data.repairId.size() >= 6 && data.repairId.size() <= 32 && data.repairId.matches('^FXR-[A-Z0-9\\-]+$')
+        && data.lookupKey is string && data.lookupKey.size() >= 16 && data.lookupKey.size() <= 128 && data.lookupKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.phoneNumber is string && data.phoneNumber.size() >= 7 && data.phoneNumber.size() <= 25
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 50
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100
+        && data.problemDescription is string && data.problemDescription.size() >= 5 && data.problemDescription.size() <= 1000
+        && data.preferredDate is string && data.preferredDate.size() >= 8 && data.preferredDate.size() <= 20 && data.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidStatus(data.status)
+        && (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 1500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingLookup(data) {
+      return data.keys().hasAll(['repairId', 'brand', 'model', 'serviceName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['repairId', 'brand', 'model', 'serviceName', 'status', 'createdAt', 'updatedAt'])
+        && data.repairId is string && data.repairId.size() >= 6 && data.repairId.size() <= 32 && data.repairId.matches('^FXR-[A-Z0-9\\-]+$')
+        && data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 50
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'description', 'startingPrice', 'iconKey', 'sortOrder', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'description', 'startingPrice', 'iconKey', 'sortOrder', 'active', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 500
+        && data.startingPrice is number && data.startingPrice >= 0 && data.startingPrice <= 1000000
+        && data.iconKey is string && data.iconKey.size() >= 2 && data.iconKey.size() <= 40
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidModelPrice(data) {
+      return data.keys().hasAll(['brand', 'model', 'serviceName', 'startingPrice', 'updatedAt'])
+        && data.keys().hasOnly(['brand', 'model', 'serviceName', 'startingPrice', 'updatedAt'])
+        && data.brand is string && data.brand.size() >= 2 && data.brand.size() <= 50
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+        && data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100
+        && data.startingPrice is number && data.startingPrice >= 0 && data.startingPrice <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['customerName', 'rating', 'comment', 'status', 'createdAt'])
+        && data.keys().hasOnly(['customerName', 'rating', 'comment', 'status', 'createdAt'])
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 600
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'deviceModel', 'beforeImageUrl', 'afterImageUrl', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'deviceModel', 'description', 'beforeImageUrl', 'afterImageUrl', 'createdAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category in ['Screen Repair', 'Battery Repair', 'Charging Port', 'Back Glass', 'Camera Repair', 'Other Repairs']
+        && data.deviceModel is string && data.deviceModel.size() >= 2 && data.deviceModel.size() <= 80
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && data.beforeImageUrl is string && data.beforeImageUrl.size() >= 10 && data.beforeImageUrl.size() <= 1000
+        && data.afterImageUrl is string && data.afterImageUrl.size() >= 10 && data.afterImageUrl.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOffer(data) {
+      return data.keys().hasAll(['title', 'description', 'active', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'highlightText', 'active', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 400
+        && (!('highlightText' in data) || (data.highlightText is string && data.highlightText.size() <= 60))
+        && data.active is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['businessName', 'tagline', 'founderName', 'location', 'whatsappDisplay', 'whatsappNumber', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['businessName', 'tagline', 'founderName', 'location', 'whatsappDisplay', 'whatsappNumber', 'email', 'aboutText', 'updatedAt'])
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 60
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 120
+        && data.founderName is string && data.founderName.size() >= 2 && data.founderName.size() <= 80
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 100
+        && data.whatsappDisplay is string && data.whatsappDisplay.size() >= 7 && data.whatsappDisplay.size() <= 25
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 25 && data.whatsappNumber.matches('^[0-9]+$')
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && (!('aboutText' in data) || (data.aboutText is string && data.aboutText.size() <= 1000))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /bookings/{repairId} {
+      allow get: if isValidId(repairId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(repairId)
+        && isValidBooking(incoming())
+        && incoming().repairId == repairId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'Booking Received' && (!('internalNotes' in incoming()) || incoming().internalNotes == ''))
+          || isAdmin()
+        );
+      allow update: if isValidId(repairId)
+        && isValidBooking(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'repairId',
+          'lookupKey',
+          'status',
+          'internalNotes',
+          'brand',
+          'model',
+          'serviceName',
+          'preferredDate',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(repairId) && isAdmin();
+    }
+
+    match /tracking_lookups/{lookupKey} {
+      allow get: if isValidId(lookupKey);
+      allow list: if isAdmin();
+      allow create: if isValidId(lookupKey)
+        && isValidTrackingLookup(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'Booking Received' && existsAfter(/databases/$(database)/documents/bookings/$(incoming().repairId)))
+          || isAdmin()
+        );
+      allow update: if isValidId(lookupKey)
+        && isValidTrackingLookup(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['repairId', 'brand', 'model', 'serviceName', 'status', 'updatedAt']);
+      allow delete: if isValidId(lookupKey) && isAdmin();
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isValidId(serviceId)
+        && isValidService(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(serviceId)
+        && isValidService(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'startingPrice', 'iconKey', 'sortOrder', 'active', 'updatedAt']);
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    match /model_prices/{priceId} {
+      allow get: if isValidId(priceId);
+      allow list: if true;
+      allow create: if isValidId(priceId)
+        && isValidModelPrice(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(priceId)
+        && isValidModelPrice(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['brand', 'model', 'serviceName', 'startingPrice', 'updatedAt']);
+      allow delete: if isValidId(priceId) && isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'rating', 'comment', 'status']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && isAdmin()
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'deviceModel', 'description', 'beforeImageUrl', 'afterImageUrl']);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /offers/{offerId} {
+      allow get: if isValidId(offerId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(offerId)
+        && isValidOffer(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(offerId)
+        && isValidOffer(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'highlightText', 'active', 'updatedAt']);
+      allow delete: if isValidId(offerId) && isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId)
+        && isValidSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isValidSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'tagline', 'founderName', 'location', 'whatsappDisplay', 'whatsappNumber', 'email', 'aboutText', 'updatedAt']);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminUser(incoming())
+        && isAdmin()
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

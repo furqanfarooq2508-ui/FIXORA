@@ -1,0 +1,483 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Repair Booking",
+      "description": "Private customer repair booking record with PII, accessible only to admins.",
+      "type": "object",
+      "properties": {
+        "repairId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^FXR-[A-Z0-9\\-]+$"
+        },
+        "lookupKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "problemDescription": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Booking Received",
+            "In Progress",
+            "Waiting for Parts",
+            "Repair Completed",
+            "Delivered"
+          ]
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "repairId",
+        "lookupKey",
+        "customerName",
+        "phoneNumber",
+        "city",
+        "brand",
+        "model",
+        "serviceName",
+        "problemDescription",
+        "preferredDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrackingLookup": {
+      "title": "Repair Tracking Lookup",
+      "description": "PII-free repair status record keyed by Repair ID + SHA-256 hash of Repair ID and phone number.",
+      "type": "object",
+      "properties": {
+        "repairId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^FXR-[A-Z0-9\\-]+$"
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Booking Received",
+            "In Progress",
+            "Waiting for Parts",
+            "Repair Completed",
+            "Delivered"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "repairId",
+        "brand",
+        "model",
+        "serviceName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Service": {
+      "title": "Repair Service",
+      "description": "Mobile phone repair serviceName with starting price in PKR.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "startingPrice": {
+          "type": "number"
+        },
+        "iconKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "startingPrice",
+        "iconKey",
+        "sortOrder",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "ModelPrice": {
+      "title": "Model Specific Price",
+      "description": "Admin-managed starting price estimate for a specific brand, model, and serviceName.",
+      "type": "object",
+      "properties": {
+        "brand": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "startingPrice": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "brand",
+        "model",
+        "serviceName",
+        "startingPrice",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Customer Review",
+      "description": "Customer review requiring admin approval before public display.",
+      "type": "object",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerName",
+        "rating",
+        "comment",
+        "status",
+        "createdAt"
+      ]
+    },
+    "GalleryItem": {
+      "title": "Repair Gallery Item",
+      "description": "Before and after repair documentation uploaded by admin.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Screen Repair",
+            "Battery Repair",
+            "Charging Port",
+            "Back Glass",
+            "Camera Repair",
+            "Other Repairs"
+          ]
+        },
+        "deviceModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "beforeImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "afterImageUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "deviceModel",
+        "beforeImageUrl",
+        "afterImageUrl",
+        "createdAt"
+      ]
+    },
+    "Offer": {
+      "title": "Special Offer",
+      "description": "Promotional repair offer managed by admin.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "highlightText": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "active",
+        "updatedAt"
+      ]
+    },
+    "BusinessSettings": {
+      "title": "Business Settings",
+      "description": "Public business contact and informational settings managed by admin.",
+      "type": "object",
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "founderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "whatsappDisplay": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25,
+          "pattern": "^[0-9]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "aboutText": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessName",
+        "tagline",
+        "founderName",
+        "location",
+        "whatsappDisplay",
+        "whatsappNumber",
+        "email",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin Record",
+      "description": "Authorized admin UID registry.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{repairId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private customer repair bookings (admin read/write, public create only)."
+    },
+    "/tracking_lookups/{lookupKey}": {
+      "schema": { "$ref": "#/entities/TrackingLookup" },
+      "description": "PII-free repair tracking status lookup keyed by Repair ID + SHA-256 hash."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Repair service catalog with starting prices in PKR."
+    },
+    "/model_prices/{priceId}": {
+      "schema": { "$ref": "#/entities/ModelPrice" },
+      "description": "Model-specific repair price estimates managed by admin."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews requiring admin approval before public visibility."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Before-and-after repair gallery items uploaded by admin."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "Special promotional offers managed by admin."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Public business contact details and profile configuration."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin user documents."
+    }
+  }
+}

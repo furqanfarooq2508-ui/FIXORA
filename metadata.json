@@ -1,0 +1,6 @@
+{
+  "name": "FIXORA — Professional Mobile Phone Repair in Lahore",
+  "description": "Your Phone, Our Expertise. Professional mobile phone repairing services in Lahore, Pakistan by Furqan Farooq. Online booking, interactive 3D Repair Lab, and live repair tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
